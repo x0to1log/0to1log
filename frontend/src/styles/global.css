@@ -15721,6 +15721,20 @@ body:has(.ink-masthead) .main-public {
   padding-top: 3.5rem;
 }
 
+/* The search box sits in the masthead (bottom right; a full row on phones), so the number keeps
+   clear of it: left of the box on wide screens, above the row on phones. */
+@media (min-width: 768px) {
+  .product-catalog-head.ink-masthead[data-ink-numeral]::after {
+    right: calc(320px + 2.5rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .product-catalog-head.ink-masthead[data-ink-numeral]::after {
+    bottom: calc(2rem + 3.5rem);
+  }
+}
+
 .ink-masthead .product-catalog-title {
   font-size: clamp(2.4rem, 1.4rem + 3.8vw, 4.25rem);
   line-height: 1.1;

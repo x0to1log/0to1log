@@ -60,4 +60,9 @@ assert(!/\.main-public :is\([^)]*newsprint-prose/.test(css), 'article bodies sta
 
 // Library
 assert(read('pages/library/index.astro').includes('<div class="library-header ink-masthead">'), 'library header is a masthead');
+
+// Products: the number never sits behind the search box
+assert(/@media \(min-width: 768px\)\s*\{\s*\.product-catalog-head\.ink-masthead\[data-ink-numeral\]::after\s*\{\s*right:\s*calc\(320px \+ 2\.5rem\);/.test(css), 'wide screens: number sits left of the 320px search box');
+assert(/@media \(max-width: 767px\)\s*\{\s*\.product-catalog-head\.ink-masthead\[data-ink-numeral\]::after\s*\{\s*bottom:\s*calc\(2rem \+ 3\.5rem\);/.test(css), 'phones: number ends above the search row');
+assert(/\.product-catalog-head \.product-filter-search\s*\{[^}]*max-width:\s*320px;/.test(css), 'the offset matches the search box width');
 console.log('ink-masthead.test.cjs passed');
