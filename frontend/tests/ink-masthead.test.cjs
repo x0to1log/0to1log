@@ -20,6 +20,7 @@ for (const locale of ['ko', 'en']) {
   const blog = read(`pages/${locale}/blog/index.astro`);
   assert(/<header class="blog-masthead ink-masthead" data-ink-numeral=\{front\.total > 0 \? front\.total : undefined\}>\s*<h1 class="blog-masthead-title">[^<]*<\/h1>\s*<p class="blog-masthead-tagline">[^<]*<\/p>\s*<\/header>/.test(blog), `${locale} blog: title and tagline sit in the masthead`);
   assert(read(`pages/${locale}/about/index.astro`).includes('<section class="about-hero ink-masthead">'), `${locale} about: hero is a masthead`);
+  assert(/\.about-hero \{\s*text-align: left;/.test(read(`pages/${locale}/about/index.astro`)), `${locale} about: hero is left-aligned like the other mastheads`);
 }
 
 // Styles
