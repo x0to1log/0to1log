@@ -44,4 +44,20 @@ assert(/\[data-theme="dark"\] body\s*\{\s*--page-on-accent:/.test(css), 'text on
 for (const sel of ['section.handbook-today {', 'section.product-picks {', 'section.blog-lead {']) {
   assert(css.includes(sel), `missing ${sel}`);
 }
+// Reading pages: the crumb, the title and the line under it are painted in ink piece by piece
+const PIECES = '.main-public :is(.newsprint-crumb, .newsprint-lead-title, .newsprint-deck, .handbook-entry, .blog-post-crumb, .blog-article-title, .blog-post-byline, .product-detail-crumb, .product-detail-head, .handbook-search-sticky--detail)';
+for (const theme of ['light', 'white', 'dark']) {
+  assert(css.includes(`[data-theme="${theme}"] ${PIECES},`), `${theme}: title pieces get the ink tokens`);
+}
+const paint = block(PIECES);
+assert(/border-image:[^;]*fill 0 \/ \/ 0 100vmax;/.test(paint) && paint.includes('var(--color-text-primary)'), 'title pieces are painted to the screen edges');
+assert(/\.main-public \.newsprint-lead-title:not\(:has\(\+ \.newsprint-deck\)\),/.test(css), 'a news title without a deck carries the accent strip itself');
+assert(/\.main-public \.newsprint-deck,[\s\S]*?\.main-public \.product-detail-head\s*\{[^}]*var\(--page-accent\)/.test(css), 'the last piece of each title zone ends in the accent strip');
+assert(/body:has\(\.main-public :is\(\.newsprint-crumb, \.blog-article-header, \.product-detail-crumb\)\) \.main-public,[\s\S]*?\{\s*padding-top:\s*0;/.test(css), 'title zone starts right under the site header');
+assert(/body:has\(\.newsprint-article--news\) \.main-public \.newsprint-crumb\s*\{\s*margin-bottom:\s*0;/.test(css), 'phones: no paper gap under the news crumb');
+assert(/body:has\(\.newsprint-article--news\) \.main-public \.handbook-search-sticky--detail\s*\{\s*margin:\s*0;/.test(css), 'phones: the search row joins the ink zone without a gap');
+assert(!/\.main-public :is\([^)]*newsprint-prose/.test(css), 'article bodies stay on paper');
+
+// Library
+assert(read('pages/library/index.astro').includes('<div class="library-header ink-masthead">'), 'library header is a masthead');
 console.log('ink-masthead.test.cjs passed');

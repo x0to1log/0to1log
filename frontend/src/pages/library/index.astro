@@ -247,7 +247,7 @@ const bookmarkedItemIds = new Set(bookmarkItems.map((item) => `${item.item_type}
 
 <MainLayout title={copy.title} locale={locale as 'en' | 'ko'} headerAlwaysVisible={true}>
   <div class="newsprint-page" style="max-width: 800px;">
-    <div class="library-header">
+    <div class="library-header ink-masthead">
       <h1 class="library-title">{copy.title}</h1>
       <div class="library-ornament">✦</div>
       <p class="library-subtitle">{isAuthenticated ? copy.subtitle(historyItems.length, totalLearned) : copy.previewSubtitle}</p>

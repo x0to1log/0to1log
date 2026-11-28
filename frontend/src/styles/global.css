@@ -10985,9 +10985,10 @@ body:has(.home-page) .main-public {
 }
 
 /* Ink surface: the site header, the home cover and quiz card, and the mastheads of the list pages
-   (.ink-masthead) are printed in ink.
+   (.ink-masthead) and the title zones of the reading pages are printed in ink.
    The colour variables are re-pointed here, so everything inside keeps using the normal tokens.
    The dark theme is already ink on every page and only gets a slightly different shade. */
+[data-theme="light"] .main-public :is(.newsprint-crumb, .newsprint-lead-title, .newsprint-deck, .handbook-entry, .blog-post-crumb, .blog-article-title, .blog-post-byline, .product-detail-crumb, .product-detail-head, .handbook-search-sticky--detail),
 [data-theme="light"] .home-ink,
 [data-theme="light"] .ink-masthead,
 [data-theme="light"] .site-header {
@@ -11007,6 +11008,7 @@ body:has(.home-page) .main-public {
   --color-shadow: rgba(0, 0, 0, 0.4);
 }
 
+[data-theme="white"] .main-public :is(.newsprint-crumb, .newsprint-lead-title, .newsprint-deck, .handbook-entry, .blog-post-crumb, .blog-article-title, .blog-post-byline, .product-detail-crumb, .product-detail-head, .handbook-search-sticky--detail),
 [data-theme="white"] .home-ink,
 [data-theme="white"] .ink-masthead,
 [data-theme="white"] .site-header {
@@ -11026,6 +11028,7 @@ body:has(.home-page) .main-public {
   --color-shadow: rgba(0, 0, 0, 0.4);
 }
 
+[data-theme="dark"] .main-public :is(.newsprint-crumb, .newsprint-lead-title, .newsprint-deck, .handbook-entry, .blog-post-crumb, .blog-article-title, .blog-post-byline, .product-detail-crumb, .product-detail-head, .handbook-search-sticky--detail),
 [data-theme="dark"] .home-ink,
 [data-theme="dark"] .ink-masthead {
   --color-bg-primary: var(--color-bg-secondary);
@@ -15804,5 +15807,105 @@ section.blog-lead {
   section.blog-lead {
     padding: 1.25rem;
     border-radius: 16px;
+  }
+}
+
+/* ===========================
+   INK TITLES — reading pages (news article, handbook entry, blog post, product page)
+   The crumb, the title and the line under it are separate elements in different containers, so
+   each one is painted in ink out to the screen edges (same border-image outset as .ink-masthead)
+   and the gaps between them are closed. The last piece carries the accent strip. The body below
+   stays on paper.
+   =========================== */
+body:has(.main-public :is(.newsprint-crumb, .blog-article-header, .product-detail-crumb)) .main-public,
+.newsprint-page:has(> .newsprint-crumb),
+.blog-main-inner:has(.blog-article-header),
+.blog-main-inner:has(.blog-article-header) > .newsprint-article,
+.product-detail-page:has(.product-detail-crumb),
+.newsprint-main--article > .newsprint-article--news {
+  padding-top: 0;
+}
+
+.main-public :is(.newsprint-crumb, .newsprint-lead-title, .newsprint-deck, .handbook-entry, .blog-post-crumb, .blog-article-title, .blog-post-byline, .product-detail-crumb, .product-detail-head, .handbook-search-sticky--detail) {
+  border-image: linear-gradient(var(--color-bg-primary), var(--color-bg-primary)) fill 0 / / 0 100vmax;
+  color: var(--color-text-primary);
+}
+
+/* the last piece of each title zone: ink, then the 6px accent strip */
+.main-public .newsprint-deck,
+.main-public .newsprint-lead-title:not(:has(+ .newsprint-deck)),
+.main-public .handbook-entry,
+.main-public .blog-post-byline,
+.main-public .product-detail-head {
+  padding-bottom: 2.5rem;
+  border-image: linear-gradient(to bottom, var(--color-bg-primary) calc(100% - 6px), var(--page-accent) calc(100% - 6px)) fill 0 / / 0 100vmax;
+}
+
+.main-public .newsprint-crumb,
+body:has(.newsprint-article--news) .main-public .newsprint-crumb {
+  margin-bottom: 0;
+  padding: 1.75rem 0 1.25rem;
+  border-bottom: 0;
+}
+
+/* phones: the search row between the crumb and the title joins the ink zone */
+.main-public .handbook-search-sticky--detail,
+body:has(.newsprint-article--news) .main-public .handbook-search-sticky--detail {
+  margin: 0;
+  padding: 0.25rem 0 0.75rem;
+}
+
+.main-public .newsprint-lead-title {
+  margin-bottom: 0;
+  padding: 0.4rem 0 0.85rem;
+}
+
+.main-public .handbook-entry {
+  padding-top: 0.4rem;
+  border-bottom: 0;
+}
+
+.main-public .blog-post-crumb {
+  margin-bottom: 0;
+  padding: 2rem 0 1.25rem;
+}
+
+.main-public .blog-article-title {
+  margin-bottom: 0;
+  padding-bottom: 0.6rem;
+}
+
+.main-public .blog-post-byline {
+  margin-top: 0;
+  padding-top: 0.9rem;
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.main-public .product-detail-crumb {
+  margin-bottom: 0;
+  padding: 1.75rem 0 1rem;
+}
+
+.main-public .product-detail-head {
+  border-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .main-public .newsprint-crumb,
+  .main-public .product-detail-crumb {
+    padding-top: 1.25rem;
+  }
+
+  .main-public .blog-post-crumb {
+    padding-top: 1.5rem;
+  }
+
+  .main-public .newsprint-deck,
+  .main-public .newsprint-lead-title:not(:has(+ .newsprint-deck)),
+  .main-public .handbook-entry,
+  .main-public .blog-post-byline,
+  .main-public .product-detail-head {
+    padding-bottom: 2rem;
   }
 }
