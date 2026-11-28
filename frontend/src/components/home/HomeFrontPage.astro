@@ -1,34 +1,30 @@
 ---
 // frontend/src/components/home/HomeFrontPage.astro
-// Newspaper front page: masthead, dateline, 3 columns (earlier | lead + keyword plate | term).
-// DOM order is the reading order (lead → term → earlier); desktop columns come from grid-template-areas.
-import type { HomeFrontNews, HomeFrontTerm } from '../../lib/pageData/homeFrontPage';
+// Home front page: a magazine cover for the lead story, a keyword band, then today's briefing as
+// cards (contents, term of the day, keyword trend, quiz, blog, products).
+// DOM order is the reading order; on phones the cards simply stack.
+import type { HomeFrontNews, HomeFrontPageData } from '../../lib/pageData/homeFrontPage';
 import { postTypeLabel } from '../../lib/postType.js';
-import { issueLabel, issueNumber } from '../../lib/issue.js';
+import { issueNumber } from '../../lib/issue.js';
+import { termGlyph } from '../../lib/homeFront.js';
 
-interface Props {
-  locale: 'en' | 'ko';
-  lead: HomeFrontNews | null;
-  leadIsToday: boolean;
-  sibling: HomeFrontNews | null;
-  earlier: HomeFrontNews[];
-  term: HomeFrontTerm | null;
-  todayCount?: number;
-  keyword: { small: string | null; big: string } | null;
-}
+type Props = { locale: 'en' | 'ko' } & Partial<HomeFrontPageData>;
 
-const { locale, lead, leadIsToday, sibling, earlier = [], term, todayCount = 0, keyword } = Astro.props;
+const {
+  locale, lead = null, leadIsToday = false, contents = [], term = null, todayCount = 0, keyword = null,
+  band = [], quiz = null, trend = [], trendWindow = 0, weekly = null, blog = [], products = [],
+} = Astro.props;
 const isKo = locale === 'ko';
 const lang = isKo ? 'ko-KR' : 'en-US';
 const timeZone = 'Asia/Seoul';
 
 const now = new Date();
-const issueText = issueLabel(locale, issueNumber(now));
+const issue = issueNumber(now);
 const dateLong = now.toLocaleDateString(lang, { timeZone, year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
-const dateShort = now.toLocaleDateString(lang, { timeZone, month: 'long', day: 'numeric', weekday: 'short' });
 const motto = isKo ? 'AI 뉴스와 용어를 기록하는 신문' : 'A newspaper that keeps a record of AI news and terms';
 
 const typeOf = (n: HomeFrontNews) => postTypeLabel(locale, n.post_type) || (isKo ? 'AI 뉴스' : 'AI News');
+const minutes = (n: HomeFrontNews) => (n.reading_time_min ? (isKo ? `${n.reading_time_min}분` : `${n.reading_time_min} min`) : '');
 const leadDate = lead?.published_at
   ? new Date(lead.published_at).toLocaleDateString(lang, { timeZone, month: isKo ? 'long' : 'short', day: 'numeric' })
   : '';
@@ -37,77 +33,189 @@ const leadKicker = !lead
   : leadIsToday
     ? (isKo ? `오늘의 1면 · ${typeOf(lead)}` : `Front page · ${typeOf(lead)}`)
     : (isKo ? `최근 1면 · ${leadDate}` : `Latest front page · ${leadDate}`);
-const readTime = lead?.reading_time_min ? (isKo ? `${lead.reading_time_min}분` : `${lead.reading_time_min} min`) : '';
-const siblingLead = sibling ? (isKo ? `같은 날 ${typeOf(sibling)}판:` : `Same day, ${typeOf(sibling)}:`) : '';
+
+const leadMinutes = lead?.reading_time_min ?? null;
+const briefTitle = isKo
+  ? { before: leadIsToday ? '오늘의 AI, ' : '최근 AI 소식, ', strong: leadMinutes ? `${leadMinutes}분` : '', after: leadMinutes ? '이면 충분해요.' : '한눈에 보기' }
+  : { before: leadIsToday ? "Today's AI in " : 'The latest AI in ', strong: leadMinutes ? `${leadMinutes} minutes` : '', after: leadMinutes ? '.' : 'one look' };
+const newsCount = (lead ? 1 : 0) + contents.length;
 
 const termTitle = term ? (isKo ? term.korean_name || term.term : term.term) : '';
 const termSub = term && isKo && term.korean_name ? term.term : '';
+const glyph = term ? termGlyph(term.term) : '';
+
+const trendMax = trend.reduce((max, t) => Math.max(max, t.count), 0);
+const productName = (p: (typeof products)[number]) => p.name;
+const productLine = (p: (typeof products)[number]) => (isKo ? p.tagline_ko || p.tagline : p.tagline) || '';
 ---
 
 <section class="home-front" aria-label={isKo ? '오늘의 지면' : "Today's paper"}>
-  <h1 class="home-front-masthead">0to1log<span class="site-brand-dot" aria-hidden="true">.</span></h1>
-  <p class="home-front-dateline">
-    <span>{issueText}</span>
-    <span class="home-front-date">
-      <span class="home-front-date-long">{dateLong} · {motto}</span>
-      <span class="home-front-date-short">{dateShort}</span>
-    </span>
-    {todayCount > 0 ? <b>{isKo ? `오늘 ${todayCount}건` : `${todayCount} today`}</b> : <span></span>}
-  </p>
+  <h1 class="home-sr-only">0to1log · {motto}</h1>
 
-  <div class="home-front-grid">
-    {lead ? (
-      <article class="home-front-lead">
-        <span class="home-front-kicker">{leadKicker}</span>
-        <h2 class="home-front-lead-title"><a href={`/${locale}/news/${lead.slug}/`}>{lead.title}</a></h2>
-        {lead.excerpt && <p class="home-front-lead-excerpt">{lead.excerpt}</p>}
-        {keyword && (
-          <div class="home-front-plate" aria-hidden="true">
-            <span class="home-front-plate-label">{isKo ? '오늘의 키워드' : "Today's keyword"}</span>
-            {keyword.small && <span class="home-front-plate-small">{keyword.small}</span>}
-            <span class="home-front-plate-big">{keyword.big}</span>
-          </div>
-        )}
-        {(readTime || sibling) && (
-          <p class="home-front-meta">
-            {readTime && <span>{readTime}</span>}
-            {readTime && sibling && <span aria-hidden="true"> · </span>}
-            {sibling && (
-              <span>{siblingLead} <a href={`/${locale}/news/${sibling.slug}/`}>{sibling.title}</a></span>
+  <div class="home-cover home-ink">
+    <div class="home-wrap home-cover-inner">
+      {issue != null && <span class="home-cover-issue" aria-hidden="true">{issue}</span>}
+      <p class="home-cover-top">
+        {issue != null && <b>{isKo ? `제${issue}호` : `ISSUE ${issue}`}</b>}
+        <span>{dateLong}</span>
+        {todayCount > 0 && <span>{isKo ? `오늘 ${todayCount}건` : `${todayCount} today`}</span>}
+      </p>
+      {lead ? (
+        <article class="home-cover-lead">
+          <span class="home-kicker">{leadKicker}</span>
+          <h2 class="home-cover-title"><a href={`/${locale}/news/${lead.slug}/`}>{lead.title}</a></h2>
+          <div class="home-cover-foot">
+            <a class="home-cover-go" href={`/${locale}/news/${lead.slug}/`}>
+              <span>{isKo ? '표지 기사' : 'Cover story'}</span>
+              <span>{isKo ? '읽기 →' : 'Read →'}</span>
+            </a>
+            {lead.excerpt && <p class="home-cover-excerpt">{lead.excerpt}</p>}
+            {keyword && (
+              <p class="home-cover-keyword" aria-hidden="true">
+                <span class="home-cover-keyword-label">{isKo ? '오늘의 키워드' : "Today's keyword"}</span>
+                <span class="home-cover-keyword-big">{keyword.big}</span>
+              </p>
             )}
-          </p>
-        )}
-      </article>
-    ) : (
-      <article class="home-front-lead">
-        <p class="home-front-empty">{isKo ? '아직 발행된 기사가 없어요' : 'No stories published yet'}</p>
-      </article>
-    )}
-
-    <section class="home-front-term" aria-label={isKo ? '오늘의 용어' : 'Term of the day'}>
-      <p class="home-front-label">{isKo ? '오늘의 용어' : 'Term of the day'}</p>
-      {term && (
-        <>
-          <h3 class="home-front-term-name">{termTitle}</h3>
-          {termSub && <p class="home-front-term-sub">{termSub}</p>}
-          {term.definition && <p class="home-front-term-def">{term.definition}</p>}
-          <a class="home-front-term-link" href={`/${locale}/handbook/${term.slug}/`}>{isKo ? '풀이 읽기 →' : 'Read the explainer →'}</a>
-        </>
-      )}
-      <a class="home-front-more" href={`/${locale}/news/`}>{isKo ? '뉴스 전체 보기 →' : 'All news →'}</a>
-    </section>
-
-    {earlier.length > 0 && (
-      <section class="home-front-earlier" aria-label={isKo ? '지난 지면' : 'Earlier pages'}>
-        <p class="home-front-label">{isKo ? '지난 지면' : 'Earlier pages'}</p>
-        {earlier.map((story) => (
-          <div class="home-front-story">
-            <span class="home-front-kicker">{typeOf(story)}</span>
-            <h3 class="home-front-story-title"><a href={`/${locale}/news/${story.slug}/`}>{story.title}</a></h3>
-            {story.excerpt && <p class="home-front-story-excerpt">{story.excerpt}</p>}
           </div>
-        ))}
-      </section>
-    )}
+        </article>
+      ) : (
+        <article class="home-cover-lead">
+          <p class="home-cover-empty">{isKo ? '아직 발행된 기사가 없어요' : 'No stories published yet'}</p>
+        </article>
+      )}
+    </div>
+  </div>
+
+  {band.length > 0 && (
+    <div class="home-band" aria-hidden="true">
+      <div class="home-band-track">
+        {[0, 1].map(() => band.map((tag) => <span>{tag}</span>))}
+      </div>
+    </div>
+  )}
+
+  <div class="home-wrap home-brief">
+    <div class="home-brief-head">
+      <h2 class="home-brief-title">{briefTitle.before}{briefTitle.strong && <em>{briefTitle.strong}</em>}{briefTitle.after}</h2>
+      <p class="home-brief-pills">
+        {newsCount > 0 && <span>{isKo ? '뉴스' : 'News'} <b>{newsCount}</b></span>}
+        {term && <span>{isKo ? '용어' : 'Term'} <b>1</b></span>}
+        {quiz && <span>{isKo ? '퀴즈' : 'Quiz'} <b>1</b></span>}
+      </p>
+    </div>
+
+    <div class="home-bento">
+      {contents.length > 0 && (
+        <section class="home-card home-card--contents" aria-label={isKo ? '이번 호 차례' : 'In this issue'}>
+          <div class="home-card-head">
+            <span class="home-card-label">{isKo ? '이번 호 차례' : 'In this issue'}</span>
+            <a class="home-card-more" href={`/${locale}/news/`}>{isKo ? '뉴스 전체 →' : 'All news →'}</a>
+          </div>
+          {contents.map((story, i) => (
+            <a class="home-contents-row" href={`/${locale}/news/${story.slug}/`}>
+              <span class="home-contents-n" aria-hidden="true">{String(i + 2).padStart(2, '0')}</span>
+              <span class="home-contents-body">
+                <span class="home-contents-title">{story.title}</span>
+                {story.excerpt && <span class="home-contents-excerpt">{story.excerpt}</span>}
+              </span>
+              <span class="home-contents-tag"><b>{typeOf(story)}</b>{minutes(story)}</span>
+            </a>
+          ))}
+        </section>
+      )}
+
+      {term && (
+        <a class="home-card home-card--term" href={`/${locale}/handbook/${term.slug}/`}>
+          {glyph && <span class="home-term-glyph" aria-hidden="true">{glyph}<i>.</i></span>}
+          <span class="home-card-label">{isKo ? '오늘의 용어' : 'Term of the day'}</span>
+          <span class="home-term-name">{termTitle}</span>
+          {termSub && <span class="home-term-sub">{termSub}</span>}
+          {term.definition && <span class="home-term-def">{term.definition}</span>}
+          <span class="home-card-more">{isKo ? '풀이 읽기 →' : 'Read the explainer →'}</span>
+        </a>
+      )}
+
+      {(trend.length > 0 || weekly) && (
+        <section class="home-card home-card--trend" aria-label={isKo ? '요즘 자주 나온 키워드' : 'Keywords coming up lately'}>
+          <div class="home-card-head">
+            <span class="home-card-label">{isKo ? '요즘 자주 나온 키워드' : 'Keywords coming up lately'}</span>
+            {trend.length > 0 && <span class="home-card-note">{isKo ? `최근 기사 ${trendWindow}건` : `last ${trendWindow} stories`}</span>}
+          </div>
+          {trend.map((t) => (
+            <p class="home-trend-row">
+              <span class="home-trend-tag">{t.tag}</span>
+              <span class="home-trend-bar"><span style={`width:${Math.round((t.count / trendMax) * 100)}%`}></span></span>
+              <b>{t.count}</b>
+            </p>
+          ))}
+          {weekly && (
+            <a class="home-card-more home-trend-weekly" href={`/${locale}/news/${weekly.slug}/`}>
+              <span class="home-trend-weekly-label">{isKo ? '주간 정리' : 'Weekly recap'}</span>
+              <span>{weekly.title} →</span>
+            </a>
+          )}
+        </section>
+      )}
+
+      {quiz && (
+        <section class="home-card home-card--quiz home-ink" data-home-quiz aria-label={isKo ? '오늘의 퀴즈' : "Today's quiz"}>
+          <span class="home-card-label">{isKo ? '오늘의 퀴즈' : "Today's quiz"}</span>
+          <h3 class="home-quiz-question">{quiz.question}</h3>
+          <div class="home-quiz-options">
+            {quiz.options.map((option, i) => (
+              <button type="button" class="home-quiz-option" data-correct={i === quiz.answerIndex ? 'true' : undefined}>
+                <i aria-hidden="true">{'ABCD'[i] ?? i + 1}</i>
+                <span>{option}</span>
+              </button>
+            ))}
+          </div>
+          <p class="home-quiz-result" data-home-quiz-result hidden aria-live="polite">
+            <b data-right>{isKo ? '정답이에요.' : 'Correct.'}</b>
+            <b data-wrong>{isKo ? '아쉬워요. 정답은 표시된 보기예요.' : 'Not quite. The answer is marked.'}</b>
+            {quiz.explanation && <span>{quiz.explanation}</span>}
+          </p>
+          <a class="home-card-more" href={`/${locale}/news/${quiz.slug}/`}>{isKo ? '기사에서 확인하기 →' : 'Check it in the story →'}</a>
+        </section>
+      )}
+
+      {blog.length > 0 && (
+        <section class="home-card home-card--blog" aria-label={isKo ? 'IT 블로그' : 'IT Blog'}>
+          <div class="home-card-head">
+            <span class="home-card-label">{isKo ? 'IT 블로그' : 'IT Blog'}</span>
+            <a class="home-card-more" href={`/${locale}/blog/`}>{isKo ? '전체 →' : 'All →'}</a>
+          </div>
+          {blog.map((post, i) => (
+            <a class="home-blog-row" href={`/${locale}/blog/${post.slug}/`}>
+              <i aria-hidden="true">{i + 1}</i>
+              <span>{post.title}</span>
+            </a>
+          ))}
+        </section>
+      )}
+
+      {products.length > 0 && (
+        <section class="home-card home-card--products" aria-label={isKo ? '써 볼 만한 AI 제품' : 'AI products worth trying'}>
+          <div class="home-card-head">
+            <span class="home-card-label">{isKo ? '써 볼 만한 AI 제품' : 'AI products worth trying'}</span>
+            <a class="home-card-more" href={`/${locale}/products/`}>{isKo ? '전체 →' : 'All →'}</a>
+          </div>
+          {products.map((product) => (
+            <a class="home-product-row" href={`/${locale}/products/${product.slug}/`}>
+              <span class="home-product-logo" aria-hidden="true">
+                {product.logo_url ? <img src={product.logo_url} alt="" width="24" height="24" loading="lazy" /> : productName(product).charAt(0)}
+              </span>
+              <span class="home-product-body">
+                <b>{productName(product)}</b>
+                {productLine(product) && <span>{productLine(product)}</span>}
+              </span>
+            </a>
+          ))}
+        </section>
+      )}
+    </div>
   </div>
 </section>
+
+<script>
+  import '../../scripts/homeQuiz';
+</script>

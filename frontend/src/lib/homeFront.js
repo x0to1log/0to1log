@@ -1,5 +1,5 @@
 // frontend/src/lib/homeFront.js
-// Pure selection for the home front page (lead, sibling, earlier, keyword plate). No I/O.
+// Pure selection for the home front page (lead, contents, keyword, band, trend, quiz, term glyph). No I/O.
 import { issueNumber } from './issue.js';
 
 const kstFormat = new Intl.DateTimeFormat('en-CA', {
@@ -61,8 +61,88 @@ export function selectFrontPage({ news, term = null, now = new Date() }) {
     leadIsToday: leadDay !== null && leadDay === today,
     sibling,
     earlier,
+    contents: news.slice(1, 4),
     todayCount,
     term,
     keyword: frontKeyword(lead),
+    band: bandKeywords(news),
   };
+}
+
+const cleanTags = (post) => (Array.isArray(post?.tags) ? post.tags : [])
+  .map((t) => (typeof t === 'string' ? t.trim() : ''))
+  .filter(Boolean);
+
+/**
+ * Keywords for the band under the cover: tags of the front page stories, in order, without repeats
+ * (case-insensitive).
+ * @returns {string[]}
+ */
+export function bandKeywords(news, limit = 10) {
+  const seen = new Set();
+  const out = [];
+  for (const post of news ?? []) {
+    for (const tag of cleanTags(post)) {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(tag);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/**
+ * Keywords that come up in more than one recent story, most frequent first. A keyword counts once
+ * per story; spelling differences in case are merged under the first spelling seen.
+ * @returns {Array<{tag: string, count: number}>} empty when fewer than 2 keywords repeat
+ */
+export function keywordTrend(posts, limit = 4) {
+  const counts = new Map();
+  for (const post of posts ?? []) {
+    const inPost = new Set(cleanTags(post).map((t) => t.toLowerCase()));
+    for (const tag of cleanTags(post)) {
+      const key = tag.toLowerCase();
+      if (!inPost.delete(key)) continue;
+      const entry = counts.get(key);
+      if (entry) entry.count += 1;
+      else counts.set(key, { tag, count: 1 });
+    }
+  }
+  const repeated = [...counts.values()].filter((e) => e.count >= 2).sort((a, b) => b.count - a.count);
+  return repeated.length >= 2 ? repeated.slice(0, limit) : [];
+}
+
+/**
+ * A story's quiz with the answer as an option index. The stored answer is either the option text
+ * or its letter ("A".."D").
+ * @returns {{question: string, options: string[], answerIndex: number, explanation: string}|null}
+ */
+export function resolveQuiz(quiz) {
+  if (!quiz || typeof quiz.question !== 'string' || !quiz.question.trim()) return null;
+  const options = (Array.isArray(quiz.options) ? quiz.options : []).filter((o) => typeof o === 'string' && o.trim());
+  if (options.length < 2) return null;
+  const answer = typeof quiz.answer === 'string' ? quiz.answer.trim() : '';
+  let answerIndex = options.findIndex((o) => o.trim() === answer);
+  if (answerIndex < 0 && answer.length === 1) {
+    const letter = 'ABCD'.indexOf(answer.toUpperCase());
+    if (letter >= 0 && letter < options.length) answerIndex = letter;
+  }
+  if (answerIndex < 0) return null;
+  return { question: quiz.question.trim(), options, answerIndex, explanation: typeof quiz.explanation === 'string' ? quiz.explanation.trim() : '' };
+}
+
+/**
+ * Short decorative mark for a term card: a short first word as is ("F1", "RAG"), initials of a
+ * multi-word term ("Reinforcement Learning" -> "RL"), or the
+ * first two letters ("Transformer" -> "Tr").
+ * @returns {string}
+ */
+export function termGlyph(term) {
+  const words = String(term ?? '').trim().split(/[\s/-]+/).filter(Boolean);
+  if (words.length === 0) return '';
+  if (words[0].length <= 3) return words[0];
+  if (words.length >= 2) return words.slice(0, 3).map((w) => w[0].toUpperCase()).join('');
+  return words[0].slice(0, 2);
 }

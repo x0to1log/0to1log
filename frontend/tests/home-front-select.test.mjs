@@ -67,6 +67,54 @@ assert.equal(selectFrontPage({ news, now: NOW }).term, null);
 
 // 빈 입력
 r = selectFrontPage({ news: [], now: new Date() });
-assert.deepEqual(r, { lead: null, leadIsToday: false, sibling: null, earlier: [], todayCount: 0, term: null, keyword: null });
+assert.deepEqual(r, { lead: null, leadIsToday: false, sibling: null, earlier: [], contents: [], todayCount: 0, term: null, keyword: null, band: [] });
 
 console.log('home-front-select.test.mjs passed');
+
+// ── 표지 아래 카드용 선택 로직 ──────────────────────────────────────────────
+const { bandKeywords, keywordTrend, resolveQuiz, termGlyph } = await import(pathToFileURL(path.join(here, '../src/lib/homeFront.js')).href);
+
+// 차례: 1면 다음 기사 3건 (날짜와 무관)
+r = selectFrontPage({ news, now: NOW });
+assert.deepEqual(r.contents.map((n) => n.slug), ['b', 'c', 'd']);
+assert.deepEqual(selectFrontPage({ news: [news[0]], now: NOW }).contents, []);
+
+// 키워드 띠: 기사 순서대로, 대소문자만 다른 중복은 한 번만
+assert.deepEqual(r.band, ['Google', 'Gemini 4 Argon', 'LLM', 'Microsoft']);
+assert.deepEqual(bandKeywords([{ tags: ['AI agents', ' '] }, { tags: ['ai Agents', 'Meta'] }, { tags: null }]), ['AI agents', 'Meta']);
+assert.equal(bandKeywords([{ tags: ['a', 'b', 'c'] }], 2).length, 2);
+
+// 자주 나온 키워드: 2건 이상 나온 것만, 많은 순, 한 기사 안의 중복은 1번
+const posts = [
+  { tags: ['OpenAI', 'Reinforcement Learning', 'OpenAI'] },
+  { tags: ['openai', 'Reinforcement learning'] },
+  { tags: ['OpenAI', 'Meta'] },
+  { tags: null },
+];
+assert.deepEqual(keywordTrend(posts), [{ tag: 'OpenAI', count: 3 }, { tag: 'Reinforcement Learning', count: 2 }]);
+assert.deepEqual(keywordTrend([{ tags: ['A'] }, { tags: ['A'] }, { tags: ['B'] }]), [], '반복되는 키워드가 2개 미만이면 막대를 그리지 않음');
+assert.equal(keywordTrend([{ tags: ['A', 'B', 'C'] }, { tags: ['a', 'b', 'c'] }], 2).length, 2);
+assert.deepEqual(keywordTrend(null), []);
+
+// 퀴즈: 정답은 보기 글자("B") 또는 보기 문장
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x', 'y', 'z'], answer: 'B', explanation: ' why ' }).answerIndex, 1);
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x', 'y', 'z'], answer: 'B', explanation: ' why ' }).explanation, 'why');
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x', 'y'], answer: 'y' }).answerIndex, 1);
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x', 'y'], answer: 'y' }).explanation, '');
+assert.equal(resolveQuiz({ question: 'Q?', options: ['A', 'B'], answer: 'B' }).answerIndex, 1, '보기 문장과 같으면 글자 해석보다 우선');
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x', 'y'], answer: 'D' }), null, '범위를 벗어난 글자');
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x', 'y'], answer: 'nope' }), null);
+assert.equal(resolveQuiz({ question: ' ', options: ['x', 'y'], answer: 'A' }), null);
+assert.equal(resolveQuiz({ question: 'Q?', options: ['x'], answer: 'A' }), null);
+assert.equal(resolveQuiz(null), null);
+
+// 용어 카드의 장식 글자
+assert.equal(termGlyph('F1 Score'), 'F1');
+assert.equal(termGlyph('RAG'), 'RAG');
+assert.equal(termGlyph('Reinforcement Learning'), 'RL');
+assert.equal(termGlyph('Model Context Protocol'), 'MCP');
+assert.equal(termGlyph('Transformer'), 'Tr');
+assert.equal(termGlyph('vision-language model'), 'VLM');
+assert.equal(termGlyph(''), '');
+assert.equal(termGlyph(null), '');
+console.log('home-front-select: cards passed');

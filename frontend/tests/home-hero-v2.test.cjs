@@ -1,5 +1,5 @@
 // frontend/tests/home-hero-v2.test.cjs
-// Masthead/dateline moved from the old split hero into HomeFrontPage; typewriter + split hero styles are gone.
+// Cover typography and the issue number; the old masthead, split hero and typewriter are gone.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
@@ -14,17 +14,17 @@ function rule(selector) {
   return m[1];
 }
 
-assert(front.includes('AI 뉴스와 용어를 기록하는 신문'), 'ko motto in the dateline');
-assert(/import \{ issueLabel, issueNumber \} from '\.\.\/\.\.\/lib\/issue\.js'/.test(front), 'issue number uses lib/issue.js');
-assert(/todayCount\?: number/.test(front), 'front page accepts todayCount');
-assert(/todayCount > 0 \?/.test(front), '"오늘 N건" only when there are stories today');
+assert(front.includes('AI 뉴스와 용어를 기록하는 신문'), 'ko motto stays in the page heading');
+assert(/import \{ issueNumber \} from '\.\.\/\.\.\/lib\/issue\.js'/.test(front), 'issue number uses lib/issue.js');
+assert(/todayCount > 0 &&/.test(front), '"오늘 N건" only when there are stories today');
 
-assert(rule('.home-front-masthead').includes('var(--font-masthead)'), 'masthead uses Newsreader');
-assert(rule('.home-front-masthead').includes('lining-nums'), 'masthead digits are lining (0to1, not oto1)');
-assert(rule('.home-front-masthead').includes('var(--color-text-primary)'), 'masthead is ink');
-assert(/border-top:\s*2px solid var\(--color-text-primary\)/.test(rule('.home-front-dateline')), 'dateline double rule (top)');
-assert(/font-weight:\s*700/.test(rule('.home-front-lead-title')), 'lead title uses a loaded Hahmlet weight');
+assert(rule('.home-cover-issue').includes('var(--font-masthead)'), 'issue number uses Newsreader');
+assert(rule('.home-cover-issue').includes('lining-nums'), 'issue digits are lining');
+assert(/pointer-events:\s*none/.test(rule('.home-cover-issue')), 'issue number never blocks clicks');
+assert(/font-weight:\s*700/.test(rule('.home-cover-title')), 'cover title uses a loaded Hahmlet weight');
+assert(rule('.home-cover-title').includes('word-break: keep-all'), 'cover title wraps between words');
+assert(rule('.home-ink').includes('var(--color-bg-primary)') && rule('.home-ink').includes('var(--color-text-primary)'), 'ink surfaces use the normal tokens');
 
-assert(!/home-split-hero|home-type-|home-cursor-blink/.test(css), 'split hero + typewriter styles removed');
+assert(!/home-split-hero|home-type-|home-cursor-blink|home-front-masthead/.test(css), 'masthead, split hero + typewriter styles removed');
 assert(!/data-type-words/.test(front), 'no typewriter markup');
 console.log('home-hero-v2.test.cjs passed');
