@@ -54,7 +54,7 @@ const searchTexts = Object.fromEntries(allProducts.map((product) => [product.id,
   <div class="products-page product-catalog" id="products-top" data-also-label="Also used for this ({k})">
     {error && <p class="products-error">{t.en['products.error']}</p>}
 
-    <header class="product-catalog-head">
+    <header class="product-catalog-head ink-masthead" data-ink-numeral={shownCount}>
       <div>
         <h1 class="product-catalog-title">{t.en['products.title']}</h1>
         <p class="product-catalog-sub">{shownCount} AI tools · {sections.length} fields</p>

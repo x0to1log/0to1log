@@ -41,9 +41,10 @@ const front = buildBlogFront(posts, dbCategories);
 <MainLayout title={t.en['blog.title']} description="In-depth articles on AI engineering, career development, and project case studies. Written for developers and product thinkers." locale="en" slug="blog/">
   <BlogShell locale="en">
     <!-- Masthead -->
-    <h1 class="blog-masthead-title">–도록: do log</h1>
-
-    <p class="blog-masthead-tagline">A column on building, learning and keeping notes</p>
+    <header class="blog-masthead ink-masthead" data-ink-numeral={front.total > 0 ? front.total : undefined}>
+      <h1 class="blog-masthead-title">–도록: do log</h1>
+      <p class="blog-masthead-tagline">A column on building, learning and keeping notes</p>
+    </header>
 
     {fetchError ? (
       <NewsprintNotice variant="error" message={t.en['blog.error']} linkHref="/en/blog/" linkLabel={t.en['error.retry']} />

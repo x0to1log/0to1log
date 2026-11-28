@@ -59,8 +59,8 @@ for (const sel of ['.home-cover {', '.home-band {', '.home-bento {', '.home-card
 }
 assert(!/\.home-front-[a-z-]+\s*\{/.test(css), 'old newspaper front page styles are gone');
 assert(/body:has\(\.home-page\) \.main-public\s*\{[^}]*max-width:\s*none;[^}]*padding:\s*0;/.test(css), 'home page runs edge to edge');
-assert(/\[data-theme="light"\] \.home-ink,\s*\[data-theme="light"\] body:has\(\.home-cover\) \.site-header\s*\{/.test(css), 'light theme: cover, quiz and home header share the ink surface');
-assert(/\[data-theme="white"\] \.home-ink,\s*\[data-theme="white"\] body:has\(\.home-cover\) \.site-header\s*\{/.test(css), 'white theme has its own ink surface');
+assert(/\[data-theme="light"\] \.home-ink,\s*\[data-theme="light"\] \.ink-masthead,\s*\[data-theme="light"\] \.site-header\s*\{/.test(css), 'light theme: cover, quiz, mastheads and the site header share the ink surface');
+assert(/\[data-theme="white"\] \.home-ink,\s*\[data-theme="white"\] \.ink-masthead,\s*\[data-theme="white"\] \.site-header\s*\{/.test(css), 'white theme has its own ink surface');
 assert(/\.home-bento > \*\s*\{\s*grid-column:\s*auto;\s*grid-row:\s*auto;/.test(css), 'phones: cards stack in DOM order');
 assert(!/\.home-[a-z-]+[^{]*\{[^}]*(?:^|[\s;{])order:/m.test(css), 'no CSS order on home items');
 assert(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.home-band-track\s*\{\s*animation:\s*none;/.test(css), 'band does not move for reduced motion');

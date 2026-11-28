@@ -10984,11 +10984,13 @@ body:has(.home-page) .main-public {
   white-space: nowrap;
 }
 
-/* Ink surface: the cover, the quiz card and (on the home page) the site header are printed in ink.
+/* Ink surface: the site header, the home cover and quiz card, and the mastheads of the list pages
+   (.ink-masthead) are printed in ink.
    The colour variables are re-pointed here, so everything inside keeps using the normal tokens.
    The dark theme is already ink on every page and only gets a slightly different shade. */
 [data-theme="light"] .home-ink,
-[data-theme="light"] body:has(.home-cover) .site-header {
+[data-theme="light"] .ink-masthead,
+[data-theme="light"] .site-header {
   --color-bg-primary: #24211D;
   --color-bg-secondary: #1B1916;
   --color-bg-tertiary: #2E2A25;
@@ -11006,7 +11008,8 @@ body:has(.home-page) .main-public {
 }
 
 [data-theme="white"] .home-ink,
-[data-theme="white"] body:has(.home-cover) .site-header {
+[data-theme="white"] .ink-masthead,
+[data-theme="white"] .site-header {
   --color-bg-primary: #16181B;
   --color-bg-secondary: #101215;
   --color-bg-tertiary: #22252A;
@@ -11023,7 +11026,8 @@ body:has(.home-page) .main-public {
   --color-shadow: rgba(0, 0, 0, 0.4);
 }
 
-[data-theme="dark"] .home-ink {
+[data-theme="dark"] .home-ink,
+[data-theme="dark"] .ink-masthead {
   --color-bg-primary: var(--color-bg-secondary);
 }
 
@@ -15598,4 +15602,207 @@ a.home-card:focus-visible,
 [data-guest-only][hidden],
 [data-admin-only][hidden] {
   display: none !important;
+}
+
+/* ===========================
+   INK MASTHEADS — the list pages open like the home cover
+   The masthead keeps its place in the page column; its ink background and the accent strip along
+   its bottom edge are painted out to both screen edges with a border-image outset, which paints
+   without adding scrollable width, so no page has to change its layout to go full width.
+   =========================== */
+body {
+  --page-accent: var(--color-accent);
+  --page-on-accent: #fff;
+}
+
+[data-theme="dark"] body {
+  --page-on-accent: var(--color-bg-primary);
+}
+
+/* The masthead starts right under the site header. */
+body:has(.ink-masthead) .main-public {
+  padding-top: 0;
+}
+
+.newsprint-page:has(> .ink-masthead),
+.products-page:has(> .ink-masthead),
+.blog-main-inner:has(> .ink-masthead),
+.main-public .about-page:has(> .ink-masthead) {
+  padding-top: 0;
+}
+
+.ink-masthead {
+  position: relative;
+  margin-top: 0;
+  margin-bottom: 2rem;
+  padding: 2.25rem 0 2.75rem;
+  border: 0;
+  /* ink, then a 6px accent strip that echoes the home keyword band */
+  border-image: linear-gradient(to bottom, var(--color-bg-primary) calc(100% - 6px), var(--page-accent) calc(100% - 6px)) fill 0 / / 0 100vmax;
+  color: var(--color-text-primary);
+  text-align: left;
+}
+
+/* Big outlined number behind the title (issue number, term count, tool count, post count) */
+.ink-masthead[data-ink-numeral]::after {
+  content: attr(data-ink-numeral);
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 6px;
+  overflow: hidden;
+  font-family: var(--font-masthead);
+  font-variant-numeric: lining-nums;
+  font-size: clamp(8rem, 3rem + 17vw, 15rem);
+  font-weight: 500;
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--color-text-primary) 20%, transparent);
+  pointer-events: none;
+}
+
+.ink-masthead > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* News + handbook lists */
+.ink-masthead .newsprint-kicker {
+  justify-content: flex-start;
+  gap: 0.35rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ink-masthead .newsprint-kicker span,
+.ink-masthead .newsprint-subkicker span {
+  flex: none;
+  text-align: left;
+}
+
+.ink-masthead .newsprint-kicker span:first-child {
+  color: var(--color-accent);
+}
+
+.ink-masthead .newsprint-masthead,
+.newsprint-header--tight.ink-masthead .newsprint-masthead {
+  margin: 2.5rem 0 0;
+  font-family: var(--font-heading);
+  font-size: clamp(2.4rem, 1.4rem + 3.8vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  text-align: left;
+  text-transform: none;
+  word-break: keep-all;
+}
+
+.ink-masthead .newsprint-subkicker {
+  justify-content: flex-start;
+  gap: 0.35rem 1rem;
+  margin-top: 1rem;
+  padding: 0;
+  border: 0;
+  color: var(--color-text-secondary);
+}
+
+.ink-masthead .newsprint-subkicker span + span::before {
+  content: '·';
+  margin-right: 1rem;
+}
+
+/* Products */
+.product-catalog-head.ink-masthead {
+  padding-top: 3.5rem;
+}
+
+.ink-masthead .product-catalog-title {
+  font-size: clamp(2.4rem, 1.4rem + 3.8vw, 4.25rem);
+  line-height: 1.1;
+}
+
+.ink-masthead .product-catalog-sub {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+/* Blog */
+.blog-masthead.ink-masthead {
+  padding-top: 3.5rem;
+}
+
+.ink-masthead .blog-masthead-title {
+  margin-bottom: 0;
+  font-size: clamp(2.4rem, 1.4rem + 3.8vw, 4.25rem);
+  text-align: left;
+}
+
+.ink-masthead .blog-masthead-tagline {
+  margin: 0.9rem 0 0;
+  text-align: left;
+  color: var(--color-text-secondary);
+}
+
+/* About */
+.about-hero.ink-masthead {
+  padding-top: 3.5rem;
+  text-align: left;
+}
+
+/* Featured blocks under the mastheads become cards, like the home briefing */
+section.handbook-today {
+  margin-top: 1.25rem;
+  padding: 1.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-accent) 13%, var(--color-bg-primary));
+}
+
+section.handbook-today .handbook-today-plate {
+  border-radius: 12px;
+}
+
+section.product-picks {
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-input-surface);
+}
+
+section.blog-lead {
+  padding: 1.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-input-surface);
+}
+
+@media (max-width: 767px) {
+  .ink-masthead {
+    margin-bottom: 1.25rem;
+    padding: 1.5rem 0 2rem;
+  }
+
+  .ink-masthead .newsprint-masthead,
+  .newsprint-header--tight.ink-masthead .newsprint-masthead {
+    margin-top: 3.25rem;
+  }
+
+  .ink-masthead .newsprint-kicker {
+    font-size: 0.7rem;
+  }
+
+  .product-catalog-head.ink-masthead,
+  .blog-masthead.ink-masthead,
+  .about-hero.ink-masthead {
+    padding-top: 2.5rem;
+  }
+
+  section.handbook-today,
+  section.blog-lead {
+    padding: 1.25rem;
+    border-radius: 16px;
+  }
 }

@@ -26,7 +26,7 @@ for (const locale of ['ko', 'en']) {
   const page = read(`pages/${locale}/products/index.astro`);
   for (const s of copy[locale]) assert(page.includes(s), `${locale}: copy ${s}`);
   assert(page.includes(`<h1 class="product-catalog-title">{t.${locale}['products.title']}</h1>`), `${locale}: h1`);
-  assert(page.includes('<header class="product-catalog-head">') && page.includes('<ProductSearchBar locale={locale} />'), `${locale}: title row with the search bar`);
+  assert(page.includes('<header class="product-catalog-head ink-masthead" data-ink-numeral={shownCount}>') && page.includes('<ProductSearchBar locale={locale} />'), `${locale}: title row with the search bar`);
   assert(page.includes('<nav class="product-catalog-jump"') && page.includes('href={`#cat-${section.category.id}`}'), `${locale}: jump bar links to #cat-{id}`);
   assert(page.includes(`jumpLabel(locale, section.category.id, section.category.label_${locale})`), `${locale}: short jump labels`);
   assert(page.includes('<ProductPicks picks={picks} locale={locale} />'), `${locale}: editor's picks`);

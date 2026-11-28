@@ -1,0 +1,47 @@
+// frontend/tests/ink-masthead.test.cjs
+// List pages open with an ink masthead that matches the home cover: news, handbook, products,
+// blog and about. The site header is ink on every public page.
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const src = path.join(__dirname, '..', 'src');
+const read = (p) => fs.readFileSync(path.join(src, p), 'utf8');
+const css = read('styles/global.css');
+
+// Markup: who gets a masthead and which number sits behind the title
+const shell = read('components/newsprint/NewsprintShell.astro');
+assert(shell.includes('data-ink-numeral={numeral ?? issueNumber(displayDate) ?? undefined}'), 'news/handbook shell: numeral defaults to the issue number');
+assert(/numeral\?: string \| number;/.test(shell), 'shell accepts a numeral');
+assert(!/newsprint-crumb[^>]*ink-masthead/.test(shell), 'article pages (compact crumb) get no masthead');
+for (const locale of ['ko', 'en']) {
+  assert(read(`pages/${locale}/handbook/index.astro`).includes('numeral={termCount}'), `${locale} handbook: numeral is the term count`);
+  assert(read(`pages/${locale}/products/index.astro`).includes('class="product-catalog-head ink-masthead" data-ink-numeral={shownCount}'), `${locale} products: numeral is the tool count`);
+  const blog = read(`pages/${locale}/blog/index.astro`);
+  assert(/<header class="blog-masthead ink-masthead" data-ink-numeral=\{front\.total > 0 \? front\.total : undefined\}>\s*<h1 class="blog-masthead-title">[^<]*<\/h1>\s*<p class="blog-masthead-tagline">[^<]*<\/p>\s*<\/header>/.test(blog), `${locale} blog: title and tagline sit in the masthead`);
+  assert(read(`pages/${locale}/about/index.astro`).includes('<section class="about-hero ink-masthead">'), `${locale} about: hero is a masthead`);
+}
+
+// Styles
+const block = (selector) => {
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = css.match(new RegExp(`(?:^|\\n)${esc}\\s*\\{([^}]*)\\}`));
+  assert(m, `missing CSS rule ${selector}`);
+  return m[1];
+};
+const masthead = block('.ink-masthead');
+assert(/border-image:[^;]*var\(--color-bg-primary\)[^;]*var\(--page-accent\)[^;]*fill 0 \/ \/ 0 100vmax;/.test(masthead), 'ink and the accent strip are painted to the screen edges with a border-image outset');
+assert(!/box-shadow|clip-path/.test(masthead), 'no shadow/clip tricks');
+assert(!/\n\.ink-masthead::before\s*\{[^}]*-100vmax/.test(css), 'nothing is positioned past the screen edge (that widens the page)');
+assert(/body:has\(\.ink-masthead\) \.main-public\s*\{\s*padding-top:\s*0;/.test(css), 'masthead starts right under the site header');
+const numeral = block('.ink-masthead[data-ink-numeral]::after');
+assert(numeral.includes('content: attr(data-ink-numeral)') && /overflow:\s*hidden/.test(numeral) && /pointer-events:\s*none/.test(numeral), 'numeral is decoration: clipped to the masthead and never clickable');
+assert(/\.ink-masthead > \*\s*\{[^}]*z-index:\s*1;/.test(css), 'masthead content sits above the numeral');
+assert(/\[data-theme="dark"\] \.home-ink,\s*\[data-theme="dark"\] \.ink-masthead\s*\{/.test(css), 'dark theme: mastheads get their own shade');
+assert(/\[data-theme="dark"\] body\s*\{\s*--page-on-accent:/.test(css), 'text on the accent colour stays readable in the dark theme');
+
+// Featured blocks become cards without replacing the layout rules other tests read
+for (const sel of ['section.handbook-today {', 'section.product-picks {', 'section.blog-lead {']) {
+  assert(css.includes(sel), `missing ${sel}`);
+}
+console.log('ink-masthead.test.cjs passed');

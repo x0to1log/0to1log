@@ -45,7 +45,7 @@ for (const locale of ['ko', 'en']) {
 
 const shell = read('components/newsprint/NewsprintShell.astro');
 assert(/rail\?: boolean/.test(shell) && /\{rail && \(/.test(shell), 'shell can drop the rail');
-assert(/tight\?: boolean;/.test(shell) && shell.includes("class={`newsprint-header${tight ? ' newsprint-header--tight' : ''}`}"), 'shell: tight masthead is opt-in');
+assert(/tight\?: boolean;/.test(shell) && shell.includes("class={`newsprint-header ink-masthead${tight ? ' newsprint-header--tight' : ''}`}"), 'shell: tight masthead is opt-in');
 assert(/\.newsprint-header--tight \.newsprint-masthead\s*\{[^}]*font-size:\s*clamp\(1\.7rem, 4\.4vw, 2\.4rem\)/.test(css), 'tight masthead is about half size');
 for (const locale of ['ko', 'en']) {
   const page = read(`pages/${locale}/news/index.astro`);

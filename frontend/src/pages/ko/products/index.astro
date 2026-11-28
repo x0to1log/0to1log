@@ -54,7 +54,7 @@ const searchTexts = Object.fromEntries(allProducts.map((product) => [product.id,
   <div class="products-page product-catalog" id="products-top" data-also-label="다른 분야에서 함께 쓰이는 도구 {k}개">
     {error && <p class="products-error">{t.ko['products.error']}</p>}
 
-    <header class="product-catalog-head">
+    <header class="product-catalog-head ink-masthead" data-ink-numeral={shownCount}>
       <div>
         <h1 class="product-catalog-title">{t.ko['products.title']}</h1>
         <p class="product-catalog-sub">AI 도구 {shownCount}개 · {sections.length}개 분야</p>
